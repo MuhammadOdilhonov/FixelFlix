@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1024px; height:1024px; }
+  body {
+    font-family:'Poppins',sans-serif;
+    background:radial-gradient(circle at 50% 42%, #181b22 0%, #0e1015 55%, #090a0e 100%);
+    overflow:hidden;
+  }
+  .stage { width:1024px; height:1024px; position:relative;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; }
+
+  /* --- subtle movie-poster wall in the back --- */
+  .wall { position:absolute; inset:-120px; display:grid;
+    grid-template-columns:repeat(5,1fr); gap:26px;
+    transform:rotate(-10deg) scale(1.25); opacity:.22; filter:blur(.4px); }
+  .poster { border-radius:16px; aspect-ratio:2/3; position:relative;
+    background:linear-gradient(160deg,#3a3f4d,#20242e); overflow:hidden; }
+  .poster::after { content:''; position:absolute; left:50%; top:46%; width:38px; height:38px;
+    transform:translate(-50%,-50%); border-radius:50%;
+    background:rgba(255,255,255,.18);
+    box-shadow:inset 0 0 0 6px rgba(255,255,255,.10); }
+  .poster.r { background:linear-gradient(160deg,#5a2730,#2a1419); }
+  .poster.b { background:linear-gradient(160deg,#243246,#141b26); }
+  .poster.g { background:linear-gradient(160deg,#2c3d36,#16201c); }
+  /* vignette so center stays clean (modest) */
+  .vig { position:absolute; inset:0;
+    background:radial-gradient(circle at 50% 46%, transparent 30%, rgba(9,10,14,.74) 62%, #090a0e 82%); }
+
+  /* --- icon --- */
+  .icon { width:262px; height:262px; border-radius:62px; position:relative; z-index:3;
+    background:linear-gradient(150deg,#23262f,#15171c);
+    border:1px solid rgba(255,255,255,.06);
+    box-shadow:0 26px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+    display:flex; align-items:center; justify-content:center; margin-bottom:54px; }
+  .icon::before { content:''; position:absolute; inset:0; border-radius:62px;
+    background:radial-gradient(circle at 50% 30%, rgba(226,59,74,.16), transparent 60%); }
+  .play { width:0;height:0; margin-left:22px;
+    border-top:58px solid transparent; border-bottom:58px solid transparent;
+    border-left:92px solid #e23b4a;
+    filter:drop-shadow(0 6px 16px rgba(226,59,74,.45)); }
+
+  /* --- wordmark (modest) --- */
+  .word { z-index:3; font-weight:700; font-size:130px; letter-spacing:-1px; line-height:1; }
+  .word .fix { color:#f3f4f6; }
+  .word .flix { color:#e23b4a; }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="wall">
+      <div class="poster"></div><div class="poster r"></div><div class="poster b"></div>
+      <div class="poster g"></div><div class="poster"></div>
+      <div class="poster b"></div><div class="poster"></div><div class="poster r"></div>
+      <div class="poster"></div><div class="poster g"></div>
+      <div class="poster g"></div><div class="poster"></div><div class="poster b"></div>
+      <div class="poster r"></div><div class="poster"></div>
+      <div class="poster"></div><div class="poster b"></div><div class="poster"></div>
+      <div class="poster g"></div><div class="poster r"></div>
+    </div>
+    <div class="vig"></div>
+    <div class="icon"><div class="play"></div></div>
+    <div class="word"><span class="fix">Fixel</span><span class="flix">Flix</span></div>
+  </div>
+</body>
+</html>

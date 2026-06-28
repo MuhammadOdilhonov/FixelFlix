@@ -1,0 +1,153 @@
+============================================================
+        FixelFlix (KINO BOT) — ISHGA TUSHIRISH YO'RIQNOMASI
+============================================================
+
+Bu bot foydalanuvchi yuborgan KOD bo'yicha kino videosini yuboradi.
+Kino olishdan oldin foydalanuvchini kanal(lar)ga MAJBURIY OBUNA
+qiladi. Reklama (sponsor) kanallarni esa belgilangan SOAT yoki
+OBUNACHI SONIga yetganda avtomatik o'chiradi.
+
+------------------------------------------------------------
+1) NIMA KERAK
+------------------------------------------------------------
+- Python 3.10+ (https://python.org)
+- Telegram bot tokeni (@BotFather dan oling)
+- O'zingizning chat id'ingiz (@userinfobot ga /start bosing)
+
+------------------------------------------------------------
+2) BOT YARATISH (@BotFather)
+------------------------------------------------------------
+1. Telegramda @BotFather ga kiring -> /newbot
+2. Bot nomi va username bering -> TOKEN olasiz
+   (masalan: 123456789:ABCdef...)
+
+------------------------------------------------------------
+3) SOZLASH (.env fayli)
+------------------------------------------------------------
+1. ".env.example" faylidan nusxa olib, nomini ".env" qiling.
+2. Ichini to'ldiring:
+
+   BOT_TOKEN=bu_yerga_tokenni_qoying
+   ADMIN_IDS=sizning_chat_idingiz
+   DB_PATH=kino_bot.db
+
+   * Bir nechta admin bo'lsa vergul bilan: ADMIN_IDS=111,222
+
+WINDOWS'da nusxa olish (papka ichida PowerShell):
+   Copy-Item .env.example .env
+   notepad .env
+
+------------------------------------------------------------
+4) KUTUBXONALARNI O'RNATISH
+------------------------------------------------------------
+Papka ichida terminal/PowerShell ochib:
+
+   python -m pip install -r requirements.txt
+
+(Agar "python" ishlamasa "py" deb urinib ko'ring.)
+
+* Agar o'rnatishda "Microsoft Visual C++ ... required" yoki
+  "link.exe not found" xatosi chiqsa (yangi Python 3.14da bo'ladi),
+  faqat tayyor paketlarni o'rnating:
+
+   python -m pip install --only-binary=:all: -r requirements.txt
+
+------------------------------------------------------------
+5) BOTNI ISHGA TUSHIRISH
+------------------------------------------------------------
+   python bot.py
+
+Ekranda "Bot ishga tushdi..." chiqsa — tayyor!
+To'xtatish: Ctrl + C
+
+------------------------------------------------------------
+6) BOTDAN FOYDALANISH (ADMIN)
+------------------------------------------------------------
+Botga /admin yoki /panel yozing. Tugmalar chiqadi:
+
+  ➕ Kino/Serial qo'shish -> avval TURNI tanlaysiz:
+       🎬 Yangi kino    -> nom -> BANNER(rasm/⏭) -> IZOH(matn/⏭) ->
+                           kod -> 1 ta video -> "Davomimi?" (Avatar1↔2
+                           bog'lash) -> Tayyor.
+       📺 Yangi serial  -> nom -> banner -> izoh -> kod -> qismlarni
+                           KETMA-KET (video), har biri keyingi qism.
+                           Tugagach /tugatdim.
+       🎞 Sezonli serial-> nom -> banner -> izoh -> kod -> fasl raqami
+                           -> qismlar -> /tugatdim -> "Yana fasl?".
+       ➕ Mavjud serialga qism qo'shish -> ro'yxatdan serialni tanlab,
+                           yangi qism/fasl qo'shasiz (banner so'ramaydi).
+       (Foydalanuvchi kod yuborsa: avval BANNER+IZOH, keyin kino video;
+        serial bo'lsa qism tugmalari; sezonli bo'lsa fasl->qism. Kino
+        davomi bo'lsa "🔗 Davomi" tugmasi ham chiqadi.)
+  🎬 Kontent ro'yxati -> 10 tadan sahifalab ko'rsatadi (⬅️➡️).
+                       O'chirish:  /delete KOD
+  ➕ Kanal qo'shish -> OCHIQ (public) kanal/guruh bo'lsa @username
+                       yuboring; YOPIQ (private, faqat havola orqali
+                       kiriladigan) bo'lsa undan biror POSTNI FORWARD
+                       qiling (yopiqni @ orqali topib bo'lmaydi).
+                       Keyin tur: ♾ Doimiy / 📣 Reklama (soat|obunachi).
+                       Bot kanalda admin + "havola orqali taklif" huquqi
+                       bo'lsa yopiq kanalga obuna havolasini o'zi oladi.
+  📢 Kanallar       -> 10 tadan sahifa; har kanalni 🟢 Yoqish / 🔴
+                       O'chirish (aktiv/aktivmas) yoki 🗑 butunlay.
+  💳 Reklama sozlamalari -> 3 narsa:
+                       - To'lov kartasi (foydalanuvchi shunga to'laydi)
+                       - Tekshiruv guruhi ID (cheklar shu guruhga tushadi)
+                       - Tariflar (soatlik/obunachi: son + narxni O'ZINGIZ
+                         kiritasiz; foydalanuvchiga shular chiqadi)
+  📊 Statistika     -> foydalanuvchi, kino, ko'rish, kanal soni
+  🗑 Hammasini tozalash -> barcha kontent yoki barcha kanalni bittada
+                       o'chirish (tasdiq so'raydi).
+
+!!! MUHIM: Majburiy obuna ishlashi uchun BOT har bir kanalda
+    ADMIN bo'lishi SHART. Aks holda obunani tekshira olmaydi.
+
+REKLAMA TEKSHIRUV GURUHINI SOZLASH:
+  1. Telegramda guruh oching, botni unga ADMIN qilib qo'shing.
+  2. Guruhda /id yozing -> guruh ID sini (-100...) oling.
+  3. /admin -> 💳 Reklama sozlamalari -> Tekshiruv guruhi -> ID ni yozing.
+  4. To'lov kartasi va kamida 1 ta tarif ham kiriting.
+  Foydalanuvchi reklama bersa, cheki + 2 tugma (✅ Tasdiqlash /
+  ❌ Rad etish) shu guruhga tushadi. Rad etsangiz sababini yozasiz —
+  u foydalanuvchiga yuboriladi. Tasdiqlasangiz kanal avtomatik
+  sponsor sifatida qo'shiladi (soat yoki obunachi limiti bilan).
+
+------------------------------------------------------------
+7) FOYDALANUVCHI UCHUN
+------------------------------------------------------------
+- Botga /start bosadi (menu: /start, /reklama).
+- Kino/serial KODini yuboradi (masalan: 123).
+- Agar obuna kerak bo'lsa — avval kanallar tugmasi chiqadi,
+  obuna bo'lib "✅ Obunani tekshirish" bosadi.
+- Kino bo'lsa -> banner+izoh+video keladi. Serial -> qism tugmalari,
+  sezonli -> fasl -> qism tugmalari (10 tadan sahifalab).
+
+FOYDALANUVCHI O'Z KANALINI REKLAMA QILISHI:
+- /reklama bosadi (yoki /start dagi "📣 Kanalimni reklama qilish").
+- Avval botni o'z kanaliga ADMIN qiladi, @username/havola yuboradi.
+- Bot adminligini tekshiradi -> tarif tanlaydi (soat/obunachi) ->
+  karta + narx chiqadi -> to'lab, CHEK (skrinshot) yuboradi ->
+  "tekshirilmoqda" deydi. Admin guruhda tasdiqlasa/rad etsa, javob
+  foydalanuvchiga keladi.
+
+------------------------------------------------------------
+8) LOGO VA BANNER
+------------------------------------------------------------
+"logo" papkasida:
+  - logo_1x1.png   -> Telegram bot rasmi (profil) uchun (1:1)
+  - banner_16x9.png-> kanal/reklama banneri uchun (16:9)
+
+Bot rasmini qo'yish: @BotFather -> /setuserpic -> botni tanlab,
+logo_1x1.png ni yuboring.
+
+------------------------------------------------------------
+9) DOIMIY ISHLASHI UCHUN (ixtiyoriy, server)
+------------------------------------------------------------
+Serverda to'xtamasdan ishlashi uchun pm2 yoki systemd ishlating.
+Masalan pm2:
+   pm2 start "python bot.py" --name kino_bot
+   pm2 save
+
+============================================================
+Savol bo'lsa — kod izohlari o'zbekcha yozilgan, oson tushuniladi.
+============================================================

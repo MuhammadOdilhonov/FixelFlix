@@ -1,0 +1,16 @@
+  Reja:
+  1. ✅ Har kontentga banner (rasm) + izoh — qo'shganda so'raydi, foydalanuvchiga chiroyli ko'rsatadi
+  2. ✅ Kino davomi (Avatar 1→2) — bog'lanadi, ko'rgan odamga "Avatar 2" tugmasi chiqadi
+  3. ✅ Mavjud serialga qism qo'shish — yangi serial yoki davomiga qo'shish tanlovi
+  4. ✅ Qism sonini so'ramaydi — ketma-ket /tugatdim gacha
+
+
+   video qo'yganimda obuna bo'lmaganan odam
+  start bersa ko'd yuborganda obuna bo'lin dip chiqarish kere tasdiqlash kere ko'd yuborin diysh kere lekigin buni
+  qimagan qara shuni to'g'irlab chiq iltimos xatosiz qilib ber shuni to'liq ilitmos .  kegin botda tugmalar qo'yb ber
+  kino qo'ysh diganda tanlash chiqsin seral kino disin seral disa qaysi kinoni dovomi dip so'rasin tartib chiqarib
+  bersin yoki yangi searil qo'shish tugmasi bo'lsin vaa uni bosganda seral nomi qancha qism bo'lishi banner shularni
+  joylab kegin yaratiladi kegin kino joylidi unga . kinoda esa qaysidir kinoni 2 qismi bo'lishi mumkun huddi avatar 1
+  avatar 2 ko'rvokan odamlarga avatar 1 ko'rsa avatar 2 kino ham ko'rishni text orqali tugmalar orqali chiqarib qo'ysin
+  yuborib uni buyoda admin to'g'irlab qo'ysin yo'q bu yangi kino dip qo'shib banner text soat yozsin chiroyli chiqarib
+  qo'ysin narigisida ham . kanal qo'shganda ko'rsatsin chiqsin shularni to'liq qilib ber iltimos .

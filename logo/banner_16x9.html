@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:640px; height:360px; }
+  body {
+    font-family:'Poppins',sans-serif;
+    background:radial-gradient(circle at 30% 50%, #181b22 0%, #0e1015 55%, #090a0e 100%);
+    overflow:hidden;
+  }
+  .wrap { width:640px; height:360px; position:relative; display:flex; align-items:center; }
+
+  /* subtle movie-poster wall */
+  .wall { position:absolute; inset:-60px; display:grid;
+    grid-template-columns:repeat(9,1fr); gap:12px;
+    transform:rotate(-10deg) scale(1.2); opacity:.20; filter:blur(.3px); }
+  .poster { border-radius:8px; aspect-ratio:2/3; position:relative;
+    background:linear-gradient(160deg,#3a3f4d,#20242e); overflow:hidden; }
+  .poster::after { content:''; position:absolute; left:50%; top:46%; width:16px; height:16px;
+    transform:translate(-50%,-50%); border-radius:50%;
+    background:rgba(255,255,255,.16); box-shadow:inset 0 0 0 3px rgba(255,255,255,.09); }
+  .poster.r { background:linear-gradient(160deg,#5a2730,#2a1419); }
+  .poster.b { background:linear-gradient(160deg,#243246,#141b26); }
+  .poster.g { background:linear-gradient(160deg,#2c3d36,#16201c); }
+  .vig { position:absolute; inset:0;
+    background:linear-gradient(90deg, rgba(9,10,14,.90) 26%, rgba(9,10,14,.40) 64%, rgba(9,10,14,.88) 100%); }
+
+  .icon { width:96px; height:96px; border-radius:24px; margin-left:54px; flex:0 0 auto;
+    position:relative; z-index:3;
+    background:linear-gradient(150deg,#23262f,#15171c); border:1px solid rgba(255,255,255,.06);
+    box-shadow:0 12px 28px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+    display:flex; align-items:center; justify-content:center; }
+  .icon::before { content:''; position:absolute; inset:0; border-radius:24px;
+    background:radial-gradient(circle at 50% 30%, rgba(226,59,74,.16), transparent 60%); }
+  .play { width:0;height:0; margin-left:8px;
+    border-top:21px solid transparent; border-bottom:21px solid transparent;
+    border-left:34px solid #e23b4a; filter:drop-shadow(0 3px 8px rgba(226,59,74,.45)); }
+
+  .text { margin-left:34px; z-index:3; }
+  .word { font-weight:700; font-size:74px; letter-spacing:-1.5px; line-height:1; }
+  .word .fix { color:#f3f4f6; } .word .flix { color:#e23b4a; }
+  .tag { margin-top:18px; display:inline-flex; align-items:center; gap:9px;
+    font-weight:600; font-size:18px; color:#d7dae0; letter-spacing:.3px;
+    padding:9px 18px; border-radius:30px;
+    background:rgba(226,59,74,.10); border:1px solid rgba(226,59,74,.30); }
+  .tag .dot { width:8px; height:8px; border-radius:50%; background:#e23b4a;
+    box-shadow:0 0 8px #e23b4a; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="wall">
+      <div class="poster"></div><div class="poster r"></div><div class="poster b"></div><div class="poster g"></div><div class="poster"></div><div class="poster b"></div><div class="poster"></div><div class="poster r"></div><div class="poster g"></div>
+      <div class="poster b"></div><div class="poster"></div><div class="poster g"></div><div class="poster r"></div><div class="poster"></div><div class="poster"></div><div class="poster b"></div><div class="poster g"></div><div class="poster"></div>
+      <div class="poster g"></div><div class="poster r"></div><div class="poster"></div><div class="poster b"></div><div class="poster"></div><div class="poster g"></div><div class="poster r"></div><div class="poster"></div><div class="poster b"></div>
+    </div>
+    <div class="vig"></div>
+    <div class="icon"><div class="play"></div></div>
+    <div class="text">
+      <div class="word"><span class="fix">Fixel</span><span class="flix">Flix</span></div>
+      <div class="tag"><span class="dot"></span>Kino kodini yubor — tomosha qil</div>
+    </div>
+  </div>
+</body>
+</html>
