@@ -1,3 +1,4 @@
+import asyncio
 import time
 
 from aiogram import Bot, F, Router
@@ -30,6 +31,63 @@ from keyboards import (
 from utils import is_private_invite, resolve_channel_from_message
 
 router = Router()
+
+# ==================== QISM (VIDEO) BUFERI ====================
+# Admin serial qismlarini albom yoki tez ketma-ket yuborsa, aiogram ularni
+# parallel qayta ishlaydi -> qismlar tartibsiz/dublikat raqam olishi mumkin.
+# Shu sabab videolarni chat bo'yicha buferga yig'amiz, qisqa pauzadan so'ng
+# message_id bo'yicha TARTIBLAB birdaniga bazaga yozamiz va bitta javob beramiz.
+_ep_buffers = {}  # chat_id -> {"items": [(message_id, file_id)], "task": Task, "state": FSMContext, "message": Message}
+_EP_FLUSH_DELAY = 1.5  # oxirgi videodan keyin shuncha soniya kutamiz
+
+
+async def _flush_episodes(chat_id):
+    """Buferdagi videolarni tartib bilan bazaga yozadi va yig'ma javob beradi."""
+    buf = _ep_buffers.pop(chat_id, None)
+    if not buf or not buf["items"]:
+        return
+    state = buf["state"]
+    message = buf["message"]
+    data = await state.get_data()
+    if not data.get("title_id"):
+        return
+    season = data.get("current_season", 1)
+    # message_id o'sish tartibida = yuborilish tartibida
+    items = sorted(buf["items"], key=lambda x: x[0])
+    start_n = await db.next_episode_number(data["title_id"], season)
+    n = start_n
+    for _mid, file_id in items:
+        await db.add_episode(data["title_id"], season, n, file_id)
+        n += 1
+    added = len(items)
+    await state.update_data(
+        season_eps=data.get("season_eps", 0) + added,
+        total_eps=data.get("total_eps", 0) + added,
+    )
+    if added == 1:
+        await message.answer(f"✅ {start_n}-qism qo'shildi. Yana yuboring yoki /tugatdim")
+    else:
+        await message.answer(
+            f"✅ {start_n}–{n - 1}-qismlar ({added} ta) tartib bilan qo'shildi.\n"
+            "Yana yuboring yoki /tugatdim"
+        )
+
+
+async def _delayed_flush(chat_id):
+    try:
+        await asyncio.sleep(_EP_FLUSH_DELAY)
+    except asyncio.CancelledError:
+        return
+    await _flush_episodes(chat_id)
+
+
+async def _flush_pending(chat_id):
+    """Kutayotgan buferni darhol yozib yuboradi (masalan /tugatdim bosilganda)."""
+    buf = _ep_buffers.get(chat_id)
+    if buf and buf.get("task"):
+        buf["task"].cancel()
+    await _flush_episodes(chat_id)
+
 
 CTYPE_LABEL = {"movie": "🎬 Kino", "series": "📺 Serial", "seasons": "🎞 Sezonli serial"}
 CTYPE_ICON = {"movie": "🎬", "series": "📺", "seasons": "🎞"}
@@ -346,19 +404,25 @@ async def season_no_wrong(message: Message):
 # ----- SERIAL/SEZON: qismlar -----
 @router.message(AddContent.episodes, F.video)
 async def episode_video(message: Message, state: FSMContext):
-    data = await state.get_data()
-    season = data.get("current_season", 1)
-    n = await db.next_episode_number(data["title_id"], season)
-    await db.add_episode(data["title_id"], season, n, message.video.file_id)
-    await state.update_data(
-        season_eps=data.get("season_eps", 0) + 1,
-        total_eps=data.get("total_eps", 0) + 1,
-    )
-    await message.answer(f"✅ {n}-qism qo'shildi. Yana yuboring yoki /tugatdim")
+    # Videoni darhol yozmaymiz — buferga qo'yamiz. Albom/ketma-ket kelgan
+    # videolar tugagach, message_id bo'yicha tartib bilan birdaniga yoziladi.
+    chat_id = message.chat.id
+    buf = _ep_buffers.get(chat_id)
+    if buf is None:
+        buf = {"items": [], "task": None}
+        _ep_buffers[chat_id] = buf
+    buf["state"] = state
+    buf["message"] = message
+    buf["items"].append((message.message_id, message.video.file_id))
+    if buf.get("task"):
+        buf["task"].cancel()
+    buf["task"] = asyncio.create_task(_delayed_flush(chat_id))
 
 
 @router.message(AddContent.episodes, Command("tugatdim"))
 async def finish_batch(message: Message, state: FSMContext):
+    # Kutayotgan videolar bo'lsa avval ularni tartib bilan yozib olamiz
+    await _flush_pending(message.chat.id)
     data = await state.get_data()
     if data.get("season_eps", 0) == 0:
         await message.answer("❗️ Kamida bitta qism (video) yuboring.")
