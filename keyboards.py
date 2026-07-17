@@ -176,7 +176,10 @@ def admin_menu():
     )
     kb.row(InlineKeyboardButton(text="🖼 Post reklama (e'lon)", callback_data="adpost:start"))
     kb.row(InlineKeyboardButton(text="💳 Reklama sozlamalari", callback_data="adm:adsettings"))
-    kb.row(InlineKeyboardButton(text="📊 Statistika", callback_data="adm:stats"))
+    kb.row(
+        InlineKeyboardButton(text="👥 Foydalanuvchilar", callback_data="adm:users:0"),
+        InlineKeyboardButton(text="📊 Statistika", callback_data="adm:stats"),
+    )
     kb.row(InlineKeyboardButton(text="🗑 Hammasini tozalash", callback_data="adm:clear"))
     return kb.as_markup()
 
@@ -249,6 +252,29 @@ def limit_type_keyboard():
 def titles_nav_keyboard(page, total_pages):
     kb = InlineKeyboardBuilder()
     _nav_row(kb, "adm:titles", page, total_pages)
+    return kb.as_markup()
+
+
+# ---- foydalanuvchilar ro'yxati (admin) ----
+def users_list_keyboard(users, page, total_pages):
+    """Har bir user uchun tugma — bosilsa batafsil ma'lumot ochiladi."""
+    kb = InlineKeyboardBuilder()
+    for u in users:
+        name = u.get("first_name") or u.get("username") or str(u["tg_id"])
+        uname = f" (@{u['username']})" if u.get("username") else ""
+        kb.row(InlineKeyboardButton(
+            text=f"👤 {name}{uname} — 👁 {u['watches']}",
+            callback_data=f"uinfo:{u['tg_id']}:{page}",
+        ))
+    _nav_row(kb, "adm:users", page, total_pages)
+    return kb.as_markup()
+
+
+def user_detail_keyboard(page):
+    kb = InlineKeyboardBuilder()
+    kb.row(InlineKeyboardButton(
+        text="🔙 Foydalanuvchilar ro'yxati", callback_data=f"adm:users:{page}"
+    ))
     return kb.as_markup()
 
 

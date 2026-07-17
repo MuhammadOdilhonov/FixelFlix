@@ -173,6 +173,21 @@ async def init_db():
             """
         )
 
+        await db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS activity (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id     INTEGER NOT NULL,
+                title_id    INTEGER,
+                action      TEXT NOT NULL,      -- watch | open
+                created_at  INTEGER
+            )
+            """
+        )
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_activity_user ON activity(user_id)"
+        )
+
         # --- Eski bazalar uchun migratsiya (ustunlar yetishmasa qo'shamiz) ---
         await _ensure_column(db, "titles", "caption", "caption TEXT")
         await _ensure_column(db, "titles", "banner_file_id", "banner_file_id TEXT")
@@ -181,6 +196,7 @@ async def init_db():
         await _ensure_column(db, "channels", "owner_id", "owner_id INTEGER")
         await _ensure_column(db, "channels", "finished", "finished INTEGER DEFAULT 0")
         await _ensure_column(db, "channels", "notified", "notified INTEGER DEFAULT 0")
+        await _ensure_column(db, "users", "last_seen", "last_seen INTEGER")
 
         await db.commit()
 
@@ -196,9 +212,143 @@ async def add_user(tg_id, username, first_name):
         await db.commit()
 
 
+async def touch_user(tg_id, username, first_name):
+    """Userni ro'yxatga oladi (bor bo'lsa ism/username yangilanadi) + last_seen."""
+    now = int(time.time())
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "INSERT INTO users (tg_id, username, first_name, joined_at, last_seen) "
+            "VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT(tg_id) DO UPDATE SET username = excluded.username, "
+            "first_name = excluded.first_name, last_seen = excluded.last_seen",
+            (tg_id, username, first_name, now, now),
+        )
+        await db.commit()
+
+
 async def count_users():
     async with aiosqlite.connect(DB_PATH) as db:
         cur = await db.execute("SELECT COUNT(*) FROM users")
+        return (await cur.fetchone())[0]
+
+
+# ---------------- ACTIVITY (kim nimani ko'rdi) ----------------
+async def log_activity(user_id, title_id, action):
+    """action: 'watch' (video ko'rdi) | 'open' (kontentga qiziqdi/ochdi)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "INSERT INTO activity (user_id, title_id, action, created_at) "
+            "VALUES (?, ?, ?, ?)",
+            (user_id, title_id, action, int(time.time())),
+        )
+        await db.commit()
+
+
+async def users_overview():
+    """Umumiy raqamlar: jami, bugun yangi, bugun/hafta aktiv."""
+    now = int(time.time())
+    day_ago = now - 86400
+    week_ago = now - 7 * 86400
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute("SELECT COUNT(*) FROM users")
+        total = (await cur.fetchone())[0]
+        cur = await db.execute(
+            "SELECT COUNT(*) FROM users WHERE joined_at >= ?", (day_ago,)
+        )
+        new_today = (await cur.fetchone())[0]
+        cur = await db.execute(
+            "SELECT COUNT(*) FROM users WHERE last_seen >= ?", (day_ago,)
+        )
+        active_today = (await cur.fetchone())[0]
+        cur = await db.execute(
+            "SELECT COUNT(*) FROM users WHERE last_seen >= ?", (week_ago,)
+        )
+        active_week = (await cur.fetchone())[0]
+        return {
+            "total": total,
+            "new_today": new_today,
+            "active_today": active_today,
+            "active_week": active_week,
+        }
+
+
+async def list_users_with_stats():
+    """Barcha userlar + ko'rishlar soni (oxirgi faollik bo'yicha tartiblangan)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute(
+            "SELECT u.tg_id, u.username, u.first_name, u.joined_at, u.last_seen, "
+            " (SELECT COUNT(*) FROM activity a "
+            "  WHERE a.user_id = u.tg_id AND a.action = 'watch') AS watches, "
+            " (SELECT COUNT(DISTINCT a.title_id) FROM activity a "
+            "  WHERE a.user_id = u.tg_id) AS titles_cnt "
+            "FROM users u "
+            "ORDER BY COALESCE(u.last_seen, u.joined_at) DESC"
+        )
+        return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_user(tg_id):
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute("SELECT * FROM users WHERE tg_id = ?", (tg_id,))
+        row = await cur.fetchone()
+        return dict(row) if row else None
+
+
+async def get_user_activity_stats(tg_id):
+    """User bo'yicha: nechta ko'rdi, nechta kontentga qiziqdi, oxirgi faollik."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT "
+            " SUM(CASE WHEN action = 'watch' THEN 1 ELSE 0 END), "
+            " SUM(CASE WHEN action = 'open' THEN 1 ELSE 0 END), "
+            " COUNT(DISTINCT title_id), MAX(created_at) "
+            "FROM activity WHERE user_id = ?",
+            (tg_id,),
+        )
+        w, o, d, last = await cur.fetchone()
+        return {
+            "watches": w or 0,
+            "opens": o or 0,
+            "distinct_titles": d or 0,
+            "last_at": last,
+        }
+
+
+async def get_user_top_titles(tg_id, limit=5):
+    """User eng ko'p ko'rgan/qiziqqan kontentlar (nomi + necha marta)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute(
+            "SELECT t.name, t.code, t.ctype, COUNT(*) AS cnt "
+            "FROM activity a JOIN titles t ON t.id = a.title_id "
+            "WHERE a.user_id = ? "
+            "GROUP BY a.title_id ORDER BY cnt DESC, MAX(a.created_at) DESC "
+            "LIMIT ?",
+            (tg_id, limit),
+        )
+        return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_user_reactions_list(tg_id, limit=5):
+    """User qo'ygan reaksiyalar (emoji + kontent nomi)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute(
+            "SELECT r.emoji, t.name FROM reactions r "
+            "JOIN titles t ON t.id = r.title_id "
+            "WHERE r.user_id = ? ORDER BY r.created_at DESC LIMIT ?",
+            (tg_id, limit),
+        )
+        return [dict(r) for r in await cur.fetchall()]
+
+
+async def count_user_comments(tg_id):
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT COUNT(*) FROM comments WHERE user_id = ?", (tg_id,)
+        )
         return (await cur.fetchone())[0]
 
 

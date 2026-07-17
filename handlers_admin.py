@@ -27,6 +27,8 @@ from keyboards import (
     tariffs_admin_keyboard,
     titles_nav_keyboard,
     total_delete_keyboard,
+    user_detail_keyboard,
+    users_list_keyboard,
 )
 from utils import is_private_invite, resolve_channel_from_message
 
@@ -1034,22 +1036,127 @@ async def total_delete_cancel(callback: CallbackQuery):
     await callback.answer()
 
 
+# ==================== FOYDALANUVCHILAR ====================
+def _fmt_ts(ts):
+    if not ts:
+        return "—"
+    return time.strftime("%d.%m.%Y %H:%M", time.localtime(ts))
+
+
+def _user_label(u):
+    name = u.get("first_name") or "Nomsiz"
+    if u.get("username"):
+        name += f" (@{u['username']})"
+    return name
+
+
+@router.callback_query(F.data.startswith("adm:users"))
+async def users_list(callback: CallbackQuery):
+    if not _admin(callback):
+        return
+    parts = callback.data.split(":")
+    page = int(parts[2]) if len(parts) > 2 else 0
+
+    ov = await db.users_overview()
+    users = await db.list_users_with_stats()
+    if not users:
+        await callback.answer("Hozircha foydalanuvchi yo'q", show_alert=True)
+        return
+
+    page_items, page, total_pages = paginate(users, page)
+    text = (
+        f"👥 <b>Foydalanuvchilar</b> (sahifa {page + 1}/{total_pages})\n\n"
+        f"Jami: <b>{ov['total']}</b> | "
+        f"Bugun yangi: <b>+{ov['new_today']}</b>\n"
+        f"Bugun aktiv: <b>{ov['active_today']}</b> | "
+        f"Haftada aktiv: <b>{ov['active_week']}</b>\n\n"
+        "Batafsil ko'rish uchun foydalanuvchini tanlang 👇\n"
+        "(👁 — nechta video ko'rgan)"
+    )
+    kb = users_list_keyboard(page_items, page, total_pages)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb)
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("uinfo:"))
+async def user_info(callback: CallbackQuery):
+    if not _admin(callback):
+        return
+    _, tg_id, page = callback.data.split(":")
+    tg_id, page = int(tg_id), int(page)
+
+    u = await db.get_user(tg_id)
+    if not u:
+        await callback.answer("Topilmadi", show_alert=True)
+        return
+
+    st = await db.get_user_activity_stats(tg_id)
+    top = await db.get_user_top_titles(tg_id)
+    reacts = await db.get_user_reactions_list(tg_id)
+    comments = await db.count_user_comments(tg_id)
+
+    text = (
+        f"👤 <b>{_user_label(u)}</b>\n"
+        f"🆔 <code>{tg_id}</code>\n\n"
+        f"📅 Qo'shilgan: {_fmt_ts(u.get('joined_at'))}\n"
+        f"🕐 Oxirgi faollik: {_fmt_ts(u.get('last_seen') or st['last_at'])}\n\n"
+        f"👁 Ko'rgan videolari: <b>{st['watches']}</b>\n"
+        f"🎬 Qiziqqan kontentlari: <b>{st['distinct_titles']}</b>\n"
+        f"💬 Izohlari: <b>{comments}</b>\n"
+    )
+
+    if top:
+        text += "\n🔥 <b>Nimalarni ko'rdi / qiziqdi:</b>\n"
+        for t in top:
+            ic = CTYPE_ICON.get(t["ctype"], "🎬")
+            text += f"  {ic} {t['name']} (<code>{t['code']}</code>) — {t['cnt']} marta\n"
+    else:
+        text += "\n📭 Hali hech narsa ko'rmagan.\n"
+
+    if reacts:
+        text += "\n❤️ <b>Reaksiyalari:</b>\n"
+        for r in reacts:
+            text += f"  {r['emoji']} {r['name']}\n"
+
+    kb = user_detail_keyboard(page)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb)
+    except Exception:
+        await callback.message.answer(text, reply_markup=kb)
+    await callback.answer()
+
+
 # ==================== STATISTIKA ====================
 @router.callback_query(F.data == "adm:stats")
 async def stats(callback: CallbackQuery):
     if not _admin(callback):
         return
-    users = await db.count_users()
+    ov = await db.users_overview()
     titles = await db.list_titles()
     channels = await db.get_active_channels()
     total_views = sum(t["views"] for t in titles)
     total_eps = sum(t["ep_count"] for t in titles)
-    await callback.message.answer(
+    top = sorted(titles, key=lambda t: t["views"], reverse=True)[:5]
+    text = (
         f"📊 <b>Statistika</b>\n\n"
-        f"👤 Foydalanuvchilar: <b>{users}</b>\n"
+        f"👤 Foydalanuvchilar: <b>{ov['total']}</b>\n"
+        f"   ├ Bugun yangi: <b>+{ov['new_today']}</b>\n"
+        f"   ├ Bugun aktiv: <b>{ov['active_today']}</b>\n"
+        f"   └ Haftada aktiv: <b>{ov['active_week']}</b>\n\n"
         f"🎬 Kontent: <b>{len(titles)}</b>\n"
         f"🎞 Jami qismlar: <b>{total_eps}</b>\n"
         f"👁 Jami ko'rishlar: <b>{total_views}</b>\n"
-        f"📢 Aktiv kanallar: <b>{len(channels)}</b>"
+        f"📢 Aktiv kanallar: <b>{len(channels)}</b>\n"
     )
+    if top and top[0]["views"]:
+        text += "\n🏆 <b>Eng ko'p ko'rilganlar:</b>\n"
+        for t in top:
+            if not t["views"]:
+                continue
+            ic = CTYPE_ICON.get(t["ctype"], "🎬")
+            text += f"  {ic} {t['name']} — 👁 {t['views']}\n"
+    await callback.message.answer(text)
     await callback.answer()

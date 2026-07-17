@@ -41,7 +41,7 @@ WELCOME = (
 
 @router.message(CommandStart())
 async def start(message: Message):
-    await db.add_user(
+    await db.touch_user(
         message.from_user.id,
         message.from_user.username,
         message.from_user.first_name,
@@ -101,7 +101,7 @@ async def _send_related(message: Message, title):
         )
 
 
-async def present_title(message: Message, title):
+async def present_title(message: Message, title, user_id=None):
     """Kontent turiga qarab chiroyli ko'rsatadi: banner + izoh + video/tugmalar."""
     if title["ctype"] == "movie":
         ep = await db.get_single_episode(title["id"])
@@ -117,6 +117,8 @@ async def present_title(message: Message, title):
             reply_markup=await _reactions_kb(title["id"]),
         )
         await db.increment_views(title["id"])
+        if user_id:
+            await db.log_activity(user_id, title["id"], "watch")
         await _send_related(message, title)
 
     elif title["ctype"] == "series":
@@ -130,6 +132,8 @@ async def present_title(message: Message, title):
             reply_markup=episodes_keyboard(eps, title_id=title["id"], season=0),
         )
         await db.increment_views(title["id"])
+        if user_id:
+            await db.log_activity(user_id, title["id"], "open")
 
     else:  # seasons
         seasons = await db.get_seasons(title["id"])
@@ -142,6 +146,8 @@ async def present_title(message: Message, title):
             reply_markup=seasons_keyboard(title["id"], seasons),
         )
         await db.increment_views(title["id"])
+        if user_id:
+            await db.log_activity(user_id, title["id"], "open")
 
 
 async def _gate_and_present(message: Message, bot: Bot, user_id: int, title):
@@ -154,12 +160,17 @@ async def _gate_and_present(message: Message, bot: Bot, user_id: int, title):
             reply_markup=subscription_keyboard(not_sub, title["code"]),
         )
         return False
-    await present_title(message, title)
+    await present_title(message, title, user_id=user_id)
     return True
 
 
 @router.message(F.text & ~F.text.startswith("/") & (F.chat.type == "private"))
 async def get_code(message: Message, bot: Bot):
+    await db.touch_user(
+        message.from_user.id,
+        message.from_user.username,
+        message.from_user.first_name,
+    )
     code = message.text.strip()
     title = await db.get_title_by_code(code)
     if not title:
@@ -189,7 +200,7 @@ async def check_cb(callback: CallbackQuery, bot: Bot):
         await callback.message.delete()
     except Exception:
         pass
-    await present_title(callback.message, title)
+    await present_title(callback.message, title, user_id=callback.from_user.id)
     await callback.answer("✅ Marhamat!")
 
 
@@ -286,4 +297,5 @@ async def episode_cb(callback: CallbackQuery, bot: Bot):
     await callback.message.answer_video(
         ep["file_id"], caption=cap, reply_markup=await _reactions_kb(title["id"])
     )
+    await db.log_activity(callback.from_user.id, title["id"], "watch")
     await callback.answer("✅")
